@@ -50,7 +50,7 @@
             android:layout_height="wrap_content"
             android:singleLine="true"
             android:textColor="#FFFFFF"
-            android:textSize="34sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/dest1"
@@ -78,7 +78,7 @@
             android:layout_height="wrap_content"
             android:singleLine="true"
             android:textColor="#D1D1D6"
-            android:textSize="24sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/dest2"
