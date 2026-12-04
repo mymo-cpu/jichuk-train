@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.view.ViewGroup
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -29,9 +30,14 @@ object NaverFetcher {
         Regex("^(\\d+\\s*분(\\s*\\d+\\s*초)?(\\s*후)?|곧\\s*도착|도착|진입|전역\\s*(도착|출발|진입)|\\d+\\s*번째\\s*전역.*)$")
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun fetch(context: Context, callback: (NaverResult?, String?) -> Unit) {
+    fun fetch(context: Context, host: ViewGroup? = null, callback: (NaverResult?, String?) -> Unit) {
         val main = Handler(Looper.getMainLooper())
-        val web = WebView(context.applicationContext)
+        // 화면(Activity)에 붙여야 백그라운드에서 멈추지 않고 확실히 동작함
+        val web = WebView(if (host != null) context else context.applicationContext)
+        if (host != null) {
+            web.alpha = 0f
+            host.addView(web, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         // 저장된 옛날 화면 말고 항상 새로 받아오기
@@ -47,7 +53,7 @@ object NaverFetcher {
             if (done) return
             done = true
             main.removeCallbacksAndMessages(null)
-            runCatching { web.stopLoading(); web.destroy() }
+            runCatching { host?.removeView(web); web.stopLoading(); web.destroy() }
             callback(result, error)
         }
 
@@ -75,6 +81,10 @@ object NaverFetcher {
                 "&t=" + System.currentTimeMillis() // 매번 다른 주소 → 새 화면
         )
         main.postDelayed(poll, 1_200)
+        // 어떤 경우에도 일정 시간이 지나면 끝냄 (멈춤 방지)
+        main.postDelayed({
+            finish(if (lastSnippet.isNotEmpty()) NaverResult(emptyList(), lastSnippet) else null, "시간 초과 - 다시 눌러주세요")
+        }, TIMEOUT_MS + 3_000)
     }
 
     /** 화면 글자에서 '오금 방면' 칸만 잘라 시간 2개를 찾는다. */

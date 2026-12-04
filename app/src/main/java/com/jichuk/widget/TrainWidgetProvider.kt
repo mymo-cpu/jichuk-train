@@ -15,15 +15,10 @@ import java.util.Locale
 class TrainWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        RefreshReceiver.refreshNow(context)
-    }
-
-    override fun onEnabled(context: Context) {
-        RefreshReceiver.refreshNow(context)
-    }
-
-    override fun onDisabled(context: Context) {
-        RefreshReceiver.cancel(context)
+        // 처음 추가했을 때: 눌러달라는 안내만 표시 (자동으로 데이터 쓰지 않음)
+        if (!context.getSharedPreferences("w", Context.MODE_PRIVATE).getBoolean("loaded", false)) {
+            render(context, null, "눌러서 불러오기")
+        }
     }
 
     companion object {
@@ -49,15 +44,19 @@ class TrainWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(ctx.packageName, R.layout.widget_train)
 
             // 위젯을 누르면 즉시 새로고침
-            val tap = PendingIntent.getBroadcast(
-                ctx, 1,
-                Intent(ctx, RefreshReceiver::class.java).setAction(RefreshReceiver.ACTION_REFRESH),
+            // 누르면 잠깐 투명 화면을 띄워 네이버를 새로 읽음 (백그라운드보다 확실함)
+            val tap = PendingIntent.getActivity(
+                ctx, 2,
+                Intent(ctx, RefreshActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                ),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.root, tap)
 
             val now = SimpleDateFormat("HH:mm", Locale.KOREA).format(Date())
-            views.setTextViewText(R.id.updated, if (error == null) "$now 기준 · 눌러서 갱신" else "$now ⚠ 다시 누르기")
+            views.setTextViewText(R.id.updated, if (error == null) "$now 기준 · 눌러서 갱신" else "눌러서 갱신")
 
             val rows = listOf(
                 Triple(R.id.chrono1, R.id.status1, R.id.dest1),

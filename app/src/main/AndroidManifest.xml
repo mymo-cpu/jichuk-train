@@ -24,6 +24,14 @@
                 android:resource="@xml/train_widget_info" />
         </receiver>
 
+        <activity
+            android:name=".RefreshActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <receiver android:name=".RefreshReceiver" android:exported="false" />
     </application>
 </manifest>
