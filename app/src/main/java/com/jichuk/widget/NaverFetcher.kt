@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONArray
@@ -33,6 +34,9 @@ object NaverFetcher {
         val web = WebView(context.applicationContext)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        // 저장된 옛날 화면 말고 항상 새로 받아오기
+        web.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+        web.clearCache(true)
         web.webViewClient = WebViewClient()
 
         val start = System.currentTimeMillis()
@@ -66,7 +70,10 @@ object NaverFetcher {
             }
         }
 
-        web.loadUrl("https://m.search.naver.com/search.naver?query=" + URLEncoder.encode(QUERY, "UTF-8"))
+        web.loadUrl(
+            "https://m.search.naver.com/search.naver?query=" + URLEncoder.encode(QUERY, "UTF-8") +
+                "&t=" + System.currentTimeMillis() // 매번 다른 주소 → 새 화면
+        )
         main.postDelayed(poll, 1_200)
     }
 
