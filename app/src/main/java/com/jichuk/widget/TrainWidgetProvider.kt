@@ -32,7 +32,7 @@ class TrainWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(ComponentName(ctx, TrainWidgetProvider::class.java))
             if (ids.isEmpty()) return
             val views = RemoteViews(ctx.packageName, R.layout.widget_train)
-            views.setTextViewText(R.id.updated, "불러오는 중…")
+            views.setTextViewText(R.id.updated, "⋯")
             manager.partiallyUpdateAppWidget(ids, views)
         }
 
@@ -56,7 +56,7 @@ class TrainWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.root, tap)
 
             val now = SimpleDateFormat("HH:mm", Locale.KOREA).format(Date())
-            views.setTextViewText(R.id.updated, if (error == null) "$now 기준 · 눌러서 갱신" else "눌러서 갱신")
+            views.setTextViewText(R.id.updated, if (error == null) now else "↻")
 
             val rows = listOf(
                 Triple(R.id.chrono1, R.id.status1, R.id.dest1),
@@ -68,7 +68,7 @@ class TrainWidgetProvider : AppWidgetProvider() {
                 val t = trains?.getOrNull(i)
                 if (t == null) {
                     views.setTextViewText(status, "--")
-                    views.setTextViewText(dest, if (i == 0) (error ?: "정보 없음") else "")
+                    views.setTextViewText(dest, if (i == 0) "눌러서 갱신" else "")
                 } else {
                     views.setTextViewText(status, t.time.replace(" 후", ""))
                     val d = if (t.destination.endsWith("행")) t.destination else "${t.destination}행"
