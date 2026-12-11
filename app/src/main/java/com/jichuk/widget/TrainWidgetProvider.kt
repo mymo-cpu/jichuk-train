@@ -32,9 +32,20 @@ class TrainWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(ComponentName(ctx, TrainWidgetProvider::class.java))
             if (ids.isEmpty()) return
             val views = RemoteViews(ctx.packageName, R.layout.widget_train)
+            views.setTextViewText(R.id.title, Stations.current(ctx).title)
             views.setTextViewText(R.id.updated, "⋯")
             manager.partiallyUpdateAppWidget(ids, views)
         }
+
+        private fun openRefresh(ctx: Context, action: String, code: Int): PendingIntent =
+            PendingIntent.getActivity(
+                ctx, code,
+                Intent(ctx, RefreshActivity::class.java).setAction(action).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                ),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
         fun render(ctx: Context, trains: List<NaverTrain>?, error: String?) {
             val manager = AppWidgetManager.getInstance(ctx)
@@ -45,15 +56,10 @@ class TrainWidgetProvider : AppWidgetProvider() {
 
             // 위젯을 누르면 즉시 새로고침
             // 누르면 잠깐 투명 화면을 띄워 네이버를 새로 읽음 (백그라운드보다 확실함)
-            val tap = PendingIntent.getActivity(
-                ctx, 2,
-                Intent(ctx, RefreshActivity::class.java).addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or
-                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
-                ),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.root, tap)
+            views.setOnClickPendingIntent(R.id.root, openRefresh(ctx, RefreshActivity.ACTION_REFRESH, 2))
+            // 오른쪽 위 ⇄ : 지축 화면 ↔ 동대입구 화면 전환
+            views.setOnClickPendingIntent(R.id.switchBtn, openRefresh(ctx, RefreshActivity.ACTION_SWITCH, 3))
+            views.setTextViewText(R.id.title, Stations.current(ctx).title)
 
             val now = SimpleDateFormat("HH:mm", Locale.KOREA).format(Date())
             views.setTextViewText(R.id.updated, if (error == null) now else "↻")

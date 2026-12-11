@@ -26,7 +26,7 @@ class MainActivity : Activity() {
 
         testBtn.setOnClickListener {
             result.text = "네이버 읽는 중…"
-            NaverFetcher.fetch(this, findViewById(android.R.id.content)) { r, error ->
+            NaverFetcher.fetch(this, findViewById(android.R.id.content), Stations.current(this)) { r, error ->
                 val lines = r?.trains?.joinToString("\n") { "${it.destination}  ${it.time}" } ?: ""
                 result.text = (if (error != null) "⚠ $error\n" else "") + lines +
                     "\n\n[읽은 글자]\n" + (r?.snippet?.ifBlank { "(오금 방면 칸을 못 찾음)" } ?: "-")

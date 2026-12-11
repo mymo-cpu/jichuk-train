@@ -21,8 +21,6 @@ data class NaverResult(val trains: List<NaverTrain>, val snippet: String)
  */
 object NaverFetcher {
 
-    private const val QUERY = "지축역"
-    private const val DIRECTION = "오금"          // 서울방향 = 오금 방면
     private const val TIMEOUT_MS = 12_000L
     private const val POLL_MS = 600L
 
@@ -30,7 +28,11 @@ object NaverFetcher {
         Regex("^(\\d+\\s*분(\\s*\\d+\\s*초)?(\\s*후)?|곧\\s*도착|도착|진입|전역\\s*(도착|출발|진입)|\\d+\\s*번째\\s*전역.*)$")
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun fetch(context: Context, host: ViewGroup? = null, callback: (NaverResult?, String?) -> Unit) {
+    fun fetch(
+        context: Context,
+        host: ViewGroup? = null,
+        station: Station = Stations.list[0],
+        callback: (NaverResult?, String?) -> Unit) {
         val main = Handler(Looper.getMainLooper())
         // 화면(Activity)에 붙여야 백그라운드에서 멈추지 않고 확실히 동작함
         val web = WebView(if (host != null) context else context.applicationContext)
@@ -77,7 +79,7 @@ object NaverFetcher {
             if (done) return@Runnable
             web.evaluateJavascript("(function(){return document.body ? document.body.innerText : ''})()") { raw ->
                 val text = runCatching { JSONArray("[$raw]").optString(0, "") }.getOrDefault("")
-                val r = parse(text)
+                val r = parse(text, station.direction)
                 if (r.snippet.isNotEmpty()) lastSnippet = r.snippet
                 if (r.trains.isNotEmpty()) latest = r
                 val now = System.currentTimeMillis()
@@ -99,7 +101,7 @@ object NaverFetcher {
         }
 
         web.loadUrl(
-            "https://m.search.naver.com/search.naver?query=" + URLEncoder.encode(QUERY, "UTF-8") +
+            "https://m.search.naver.com/search.naver?query=" + URLEncoder.encode(station.query, "UTF-8") +
                 "&t=" + System.currentTimeMillis() // 매번 다른 주소 → 새 화면
         )
         main.postDelayed(poll, 1_200)
@@ -110,9 +112,9 @@ object NaverFetcher {
     }
 
     /** 화면 글자에서 '오금 방면' 칸만 잘라 시간 2개를 찾는다. */
-    fun parse(pageText: String): NaverResult {
+    fun parse(pageText: String, direction: String): NaverResult {
         val lines = pageText.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        val startIdx = lines.indexOfFirst { it.replace(" ", "").startsWith("${DIRECTION}방면") }
+        val startIdx = lines.indexOfFirst { it.replace(" ", "").startsWith("${direction}방면") }
         if (startIdx < 0) return NaverResult(emptyList(), "")
 
         val block = mutableListOf<String>()
@@ -123,7 +125,7 @@ object NaverFetcher {
         }
 
         val trains = mutableListOf<NaverTrain>()
-        var lastDest = DIRECTION
+        var lastDest = direction
         for (l in block) {
             // "오금 6분" 처럼 한 줄에 같이 있는 경우
             val inline = Regex("^(\\S+)\\s+(\\d+\\s*분.*|곧\\s*도착|도착|진입)$").find(l)

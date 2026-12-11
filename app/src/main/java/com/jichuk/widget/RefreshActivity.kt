@@ -14,6 +14,11 @@ import android.widget.TextView
  */
 class RefreshActivity : Activity() {
 
+    companion object {
+        const val ACTION_REFRESH = "com.jichuk.widget.ACTION_REFRESH"
+        const val ACTION_SWITCH = "com.jichuk.widget.ACTION_SWITCH"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val d = resources.displayMetrics.density
@@ -35,8 +40,12 @@ class RefreshActivity : Activity() {
         ).apply { bottomMargin = (120 * d).toInt() })
         setContentView(root)
 
+        // ⇄ 버튼으로 열렸으면 다음 역으로 바꾸고 그 역을 불러옴
+        if (intent?.action == ACTION_SWITCH) Stations.toggle(this)
+        val station = Stations.current(this)
+
         TrainWidgetProvider.showLoading(this)
-        NaverFetcher.fetch(this, root) { result, error ->
+        NaverFetcher.fetch(this, root, station) { result, error ->
             TrainWidgetProvider.render(applicationContext, result?.trains, error)
             finish()
             overridePendingTransition(0, 0)
