@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +21,11 @@ jobs:
         with:
           name: JichukWidget-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      # 폰에서 링크 하나로 바로 받을 수 있게 '릴리스'에 jichuk.apk 올리기
+      - name: Publish jichuk.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk jichuk.apk
+          gh release delete app -y --cleanup-tag || true
+          gh release create app jichuk.apk --title "지축 열차 최신 버전" --notes "jichuk.apk 를 눌러 설치/업데이트" --latest
